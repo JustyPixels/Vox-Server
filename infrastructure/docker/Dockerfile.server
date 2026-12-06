@@ -1,15 +1,11 @@
 # Multi-stage build for vox-server (Rust modular monolith)
-FROM rust:1.88-bookworm AS builder
+FROM rust:1-bookworm AS builder
 
 WORKDIR /app
 
-COPY Cargo.toml rustfmt.toml ./
+COPY Cargo.toml Cargo.lock* rustfmt.toml ./
 COPY crates/vox-protocol/Cargo.toml crates/vox-protocol/Cargo.toml
 COPY server/Cargo.toml server/Cargo.toml
-
-RUN mkdir -p crates/vox-protocol/src server/src && \
-    echo "pub fn dummy() {}" > crates/vox-protocol/src/lib.rs && \
-    echo "fn main() {}" > server/src/main.rs
 
 COPY crates/vox-protocol crates/vox-protocol
 COPY server server

@@ -1,0 +1,16 @@
+.git
+.github
+target
+node_modules
+**/node_modules
+dist
+**/dist
+docs
+site
+**/.env
+**/.env.*
+!**/.env.example
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/*.log
