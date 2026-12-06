@@ -128,6 +128,94 @@ if [[ "$DRY_RUN" != "true" ]]; then
   fi
 fi
 
+prepare_workspace_permissions() {
+  local issues=()
+  local targets=(
+    ".env"
+    "docker-compose.generated.yml"
+    "Caddyfile.generated"
+    "livekit/livekit.generated.yaml"
+  )
+  local dir_traps=(
+    "Caddyfile.generated"
+    "livekit/livekit.generated.yaml"
+  )
+
+  # Remove stray directories created if Docker bind-mounted a missing file
+  for d in "${dir_traps[@]}"; do
+    if [[ -d "$d" ]]; then
+      if [[ -w "." && -w "$(dirname "$d")" ]] && rm -rf "$d" 2>/dev/null; then
+        warn "Removed stray directory '$d' (created by Docker bind-mount)."
+      else
+        issues+=("$d (is a directory and not removable by current user)")
+      fi
+    fi
+  done
+
+  if [[ ! -w "$SCRIPT_DIR" ]]; then
+    issues+=("$SCRIPT_DIR (directory not writable)")
+  fi
+
+  if [[ -e "livekit" && ! -d "livekit" ]]; then
+    issues+=("$SCRIPT_DIR/livekit (exists and is not a directory)")
+  elif [[ -d "livekit" ]]; then
+    if [[ ! -w "livekit" || ! -x "livekit" ]]; then
+      issues+=("$SCRIPT_DIR/livekit (directory not writable/executable)")
+    fi
+  elif [[ -w "$SCRIPT_DIR" ]]; then
+    if ! mkdir -p "livekit" 2>/dev/null; then
+      issues+=("$SCRIPT_DIR/livekit (cannot create directory)")
+    fi
+  fi
+
+  for t in "${targets[@]}"; do
+    if [[ -d "$t" ]]; then
+      issues+=("$SCRIPT_DIR/$t (is a directory)")
+    elif [[ -e "$t" && ! -w "$t" ]]; then
+      issues+=("$SCRIPT_DIR/$t (file not writable)")
+    fi
+  done
+
+  if [[ ${#issues[@]} -eq 0 ]]; then
+    return 0
+  fi
+
+  warn "Permission issue(s) detected in $SCRIPT_DIR:"
+  for item in "${issues[@]}"; do
+    echo "  - $item" >&2
+  done
+
+  local uid_now
+  uid_now="${EUID:-$(id -u)}"
+  if [[ "$uid_now" -ne 0 && -t 0 ]] && command -v sudo >/dev/null 2>&1; then
+    local fix_ans
+    fix_ans="$(prompt "Fix ownership/permissions in $SCRIPT_DIR with sudo now? (Y/n)" "Y")"
+    if [[ "$fix_ans" =~ ^[Yy] ]]; then
+      sudo chown -R "$(id -u):$(id -g)" "$SCRIPT_DIR"
+      sudo chmod u+rwx "$SCRIPT_DIR"
+      for d in "${dir_traps[@]}"; do
+        [[ -d "$d" ]] && sudo rm -rf "$d"
+      done
+      mkdir -p "$SCRIPT_DIR/livekit"
+      chmod u+rwx "$SCRIPT_DIR/livekit"
+      for t in "${targets[@]}"; do
+        [[ -e "$t" && ! -w "$t" ]] && chmod u+rw "$t"
+      done
+      ok "Workspace ownership and permissions repaired."
+      return 0
+    fi
+  fi
+
+  err "Cannot write generated configuration files in $SCRIPT_DIR."
+  echo "Run these commands to fix ownership and clear any Docker-created directories, then re-run ./setup.sh:" >&2
+  echo "  sudo chown -R \"\$(id -u):\$(id -g)\" \"$SCRIPT_DIR\"" >&2
+  echo "  sudo rm -rf \"$SCRIPT_DIR/livekit/livekit.generated.yaml\" \"$SCRIPT_DIR/Caddyfile.generated\"" >&2
+  echo "Or run directly with: sudo ./setup.sh" >&2
+  exit 1
+}
+
+prepare_workspace_permissions
+
 say "=========================================================="
 say "   Vox Self-Hosted Server — Automated Setup Wizard"
 say "=========================================================="
@@ -306,6 +394,7 @@ keys:
 logging:
   level: info
 EOF
+chmod 644 livekit/livekit.generated.yaml
 
 # Write Caddyfile.generated for Modes 1, 2, 3
 if [[ "$MODE" == "1" ]]; then
@@ -374,6 +463,7 @@ elif [[ "$MODE" == "3" ]]; then
 }
 EOF
 fi
+[[ -f "Caddyfile.generated" ]] && chmod 644 Caddyfile.generated
 
 # Write .env
 cat > .env <<EOF
@@ -662,7 +752,15 @@ if [[ -t 0 ]]; then
 fi
 
 if [[ "$start_ans" =~ ^[Yy] ]]; then
-  docker compose up -d --build
+  if docker info >/dev/null 2>&1; then
+    docker compose up -d --build
+  elif [[ "${EUID:-$(id -u)}" -ne 0 ]] && command -v sudo >/dev/null 2>&1; then
+    warn "Docker daemon requires elevated permissions for the current user (tip: sudo usermod -aG docker \"\$USER\")."
+    sudo docker compose up -d --build
+  else
+    err "Cannot connect to Docker daemon. Add your user to the 'docker' group (sudo usermod -aG docker \"\$USER\") or run with sudo."
+    exit 1
+  fi
   if [[ "$MODE" == "4" ]] && command -v tailscale >/dev/null 2>&1; then
     tailscale serve --bg --https=443 http://127.0.0.1:8080 || true
     if [[ "$ENABLE_VOICE" == "true" ]]; then
