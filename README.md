@@ -13,16 +13,31 @@
 
 <hr />
 
-## Quick Self-Host Deployment (Docker Compose)
+## 1-Command Automated Setup Wizard (Linux &amp; Windows)
 
-`ash
+Choose from **5 built-in deployment modes** — generates strong secrets, `.env`, `docker-compose.generated.yml`, `Caddyfile.generated`, and `livekit.generated.yaml` automatically:
+
+1. **Standard Public VPS** (Ports `80` &amp; `443` open, automatic Let's Encrypt HTTPS)
+2. **Custom HTTPS Port + DNS-01** (ISP blocks `80`/`443` — e.g. port `8443` + Cloudflare/DuckDNS/Porkbun/Route53)
+3. **Cloudflare Tunnel (`cloudflared`)** (Zero inbound HTTP ports / behind CGNAT)
+4. **Tailscale Private Server** (`*.ts.net` HTTPS, zero router port forwarding)
+5. **Local Testing / Dev** (`http://127.0.0.1:8080` + built-in Mailpit inbox at `127.0.0.1:8025`)
+
+### Linux / macOS
+```bash
 git clone https://github.com/JustyPixels/Vox-Server.git
 cd Vox-Server/infrastructure/docker
-cp .env.example .env && chmod 600 .env
-# Populate secrets (openssl rand -base64 32 / openssl rand -hex 32)
-docker compose up -d --build
-curl -fsS https://vox.example.com/health/ready
-`
+chmod +x setup.sh && ./setup.sh
+```
+
+### Windows (PowerShell or Command Prompt)
+```powershell
+git clone https://github.com/JustyPixels/Vox-Server.git
+cd Vox-Server\infrastructure\docker
+.\setup.ps1
+# Or from CMD / double-click:
+setup.cmd
+```
 
 ## Documentation
 

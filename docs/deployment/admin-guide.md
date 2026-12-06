@@ -28,7 +28,35 @@ Do **not** expose `5432` (PostgreSQL), `8080` (`vox-server`), or `7880` (LiveKit
 
 ---
 
-## 3. Quick Deployment with Docker Compose
+## 3. Automated 1-Command Setup Wizard (Recommended)
+
+Both Linux and Windows include an interactive setup wizard that generates strong cryptographic secrets, writes `.env`, builds the exact `docker-compose.generated.yml` + `Caddyfile.generated` + `livekit.generated.yaml` for your network, and starts the stack:
+
+- **Mode 1 — Standard Public VPS:** Ports `80` & `443` open with automatic Let's Encrypt HTTPS.
+- **Mode 2 — Custom HTTPS Port + DNS-01:** ISP blocks `80`/`443` (e.g., port `8443` + Cloudflare/DuckDNS/Porkbun/Route53 DNS token).
+- **Mode 3 — Cloudflare Tunnel (`cloudflared`):** Zero inbound HTTP ports or CGNAT.
+- **Mode 4 — Tailscale Private Server:** `*.ts.net` HTTPS with zero router port forwarding.
+- **Mode 5 — Local Testing / Dev:** `http://127.0.0.1:8080` + built-in Mailpit web inbox (`127.0.0.1:8025`) with zero domain or SMTP required.
+
+### Linux / macOS
+```bash
+git clone https://github.com/JustyPixels/Vox-Server.git
+cd Vox-Server/infrastructure/docker
+chmod +x setup.sh && ./setup.sh
+```
+
+### Windows (PowerShell or Command Prompt)
+```powershell
+git clone https://github.com/JustyPixels/Vox-Server.git
+cd Vox-Server\infrastructure\docker
+.\setup.ps1
+# Or double-click / run from CMD:
+setup.cmd
+```
+
+---
+
+## 4. Manual Quick Deployment with Docker Compose
 
 1. Clone or unpack the release bundle from [`JustyPixels/Vox-Server`](https://github.com/JustyPixels/Vox-Server):
    ```bash

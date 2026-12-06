@@ -18,6 +18,10 @@ apps/desktop/src-tauri/gen/
 .env
 .env.*
 !.env.example
+docker-compose.generated.yml
+docker-compose.override.yml
+Caddyfile.generated
+**/livekit.generated.yaml
 *.pem
 *.key
 *.crt
