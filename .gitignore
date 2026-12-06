@@ -1,0 +1,46 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# Node / pnpm / Vite
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.vite/
+*.tsbuildinfo
+
+# Tauri
+apps/desktop/src-tauri/gen/
+
+# Secrets, Keys, Certificates & Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+*.secret
+secrets/
+**/secrets/
+
+# Local Databases, Uploads & Runtime Data
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+data/
+server/data/
+
+# Logs, IDE & OS
+*.log
+logs/
+.DS_Store
+Thumbs.db
+.vscode/*.local
+.idea/

@@ -1,0 +1,37 @@
+# Multi-stage build for vox-server (Rust modular monolith)
+FROM rust:1.88-bookworm AS builder
+
+WORKDIR /app
+
+COPY Cargo.toml rustfmt.toml ./
+COPY crates/vox-protocol/Cargo.toml crates/vox-protocol/Cargo.toml
+COPY server/Cargo.toml server/Cargo.toml
+
+RUN mkdir -p crates/vox-protocol/src server/src && \
+    echo "pub fn dummy() {}" > crates/vox-protocol/src/lib.rs && \
+    echo "fn main() {}" > server/src/main.rs
+
+COPY crates/vox-protocol crates/vox-protocol
+COPY server server
+
+RUN cargo build --release -p vox-server
+
+FROM debian:bookworm-slim AS runtime
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates && \
+    rm -rf /var/lib/apt/lists/* && \
+    useradd --system --uid 10001 --create-home vox && \
+    mkdir -p /data/attachments && \
+    chown -R vox:vox /data
+
+COPY --from=builder /app/target/release/vox-server /usr/local/bin/vox-server
+
+USER vox
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["/usr/local/bin/vox-server", "healthcheck"]
+
+ENTRYPOINT ["/usr/local/bin/vox-server"]
+CMD ["serve"]

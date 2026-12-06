@@ -1,0 +1,55 @@
+pub mod attachments;
+pub mod auth;
+pub mod communities;
+pub mod error;
+pub mod friends;
+pub mod health;
+pub mod ids;
+pub mod messaging;
+pub mod permissions;
+pub mod redacted;
+pub mod runtime;
+pub mod validation;
+pub mod voice;
+
+pub const PROTOCOL_VERSION: u32 = 1;
+pub const MIN_CLIENT_VERSION: &str = "0.1.0";
+
+pub use attachments::{AttachmentDataDto, AttachmentDto, NotificationPreferencesDto};
+pub use auth::{
+    AuthTokensResponse, ForgotPasswordRequest, GenericMessageResponse, LoginRequest, LogoutRequest,
+    RefreshRequest, RegisterRequest, RegisterResponse, ResendVerificationRequest,
+    ResetPasswordRequest, SessionSummary, SmtpTestRequest, SmtpTestResponse, UpdateProfileRequest,
+    UserProfile, VerifyEmailRequest, WizardStepState,
+};
+pub use communities::{
+    ChannelDto, ChannelOverwriteRequest, ChannelPermissionsResponse, CommunityDetails,
+    CommunitySummary, CreateChannelRequest, CreateCommunityRequest, CreateInviteRequest,
+    CreateRoleRequest, InviteDto, MemberDto, RoleDto, UpdateChannelRequest, UpdateCommunityRequest,
+    UpdateRoleRequest,
+};
+pub use error::{ApiErrorBody, ApiErrorCode, ApiErrorEnvelope};
+pub use friends::{
+    BlockedUserDto, FriendRequestDto, FriendUserDto, FriendsOverviewResponse, PresenceUpdateData,
+    SendFriendRequestPayload, SendFriendRequestResponse,
+};
+pub use health::{
+    ComponentHealth, HealthResponse, ReadinessChecks, ReadinessResponse, ServerInfoResponse,
+};
+pub use ids::new_id;
+pub use messaging::{
+    CreateMessageRequest, DmThreadDto, EditMessageRequest, GatewayClientFrame, GatewayHelloData,
+    GatewayInvalidSessionData, GatewayResumeData, GatewayServerEvent, GatewayServerFrame,
+    MarkReadRequest, MessageDto, MessagePageResponse, MessageReactionDto, MessageReplyPreview,
+    OpenDmRequest, OutboxMessageDto, ReadStateDto,
+};
+pub use permissions::Permissions;
+pub use redacted::Redacted;
+pub use runtime::AppRuntimeInfo;
+pub use voice::{
+    AudioDeviceDto, AudioDeviceListDto, AudioLevelEvent, CallIceCandidateData, CallIdData,
+    CallInviteData, CallMediaStateData, CallParticipantDto, CallSdpData, CallSessionDto,
+    IceServerDto, IceServersResponse, SfuTokenResponse, VoiceChannelActionData,
+    VoiceChannelMediaStateData, VoiceChannelParticipantDto, VoiceChannelStateDto,
+    VoiceDiagnosticsDto, VoiceSettingsDto,
+};

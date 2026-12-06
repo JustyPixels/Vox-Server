@@ -1,0 +1,51 @@
+# Local Development PostgreSQL 17 Container (bound to localhost only)
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: vox-dev-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: vox_dev
+      POSTGRES_USER: vox
+      POSTGRES_PASSWORD: vox_dev_password
+    volumes:
+      - vox_dev_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vox -d vox_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  coturn:
+    image: coturn/coturn:4.6-alpine
+    container_name: vox-dev-coturn
+    profiles: ["voice"]
+    restart: unless-stopped
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+    volumes:
+      - ./coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+    command:
+      - "-c"
+      - "/etc/coturn/turnserver.conf"
+      - "--static-auth-secret=${VOX_TURN_STATIC_SECRET:-dev-coturn-secret}"
+
+  livekit:
+    image: livekit/livekit-server:v1.8
+    container_name: vox-dev-livekit
+    profiles: ["voice"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+    volumes:
+      - ./livekit/livekit.yaml:/etc/livekit.yaml:ro
+    command: ["--config", "/etc/livekit.yaml"]
+
+volumes:
+  vox_dev_pgdata:

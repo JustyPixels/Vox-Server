@@ -1,0 +1,224 @@
+use thiserror::Error;
+
+const COMMON_PASSWORDS: &[&str] = &[
+    "1234567890",
+    "password123",
+    "qwerty12345",
+    "letmein1234",
+    "admin123456",
+    "welcome1234",
+    "iloveyou123",
+];
+
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum ValidationError {
+    #[error("email address is invalid")]
+    InvalidEmail,
+    #[error("username must be 3 to 32 characters using lowercase letters, digits, '_' or '-'")]
+    InvalidUsername,
+    #[error("password must be 10 to 128 characters and not a common password")]
+    WeakPassword,
+    #[error("verification code must be exactly 6 digits")]
+    InvalidVerificationCode,
+    #[error("display name must be 1 to 64 characters")]
+    InvalidDisplayName,
+    #[error("status must be one of: online, idle, dnd, offline")]
+    InvalidStatus,
+    #[error("community name must be 2 to 64 characters")]
+    InvalidCommunityName,
+    #[error("channel name must be 1 to 64 characters")]
+    InvalidChannelName,
+    #[error("channel kind must be 'text' or 'voice'")]
+    InvalidChannelKind,
+    #[error("role name must be 1 to 48 characters")]
+    InvalidRoleName,
+    #[error("message content must be 1 to 4000 characters")]
+    InvalidMessageContent,
+    #[error("reaction emoji must be 1 to 64 characters without whitespace")]
+    InvalidEmoji,
+}
+
+pub fn normalize_email(raw: &str) -> Result<String, ValidationError> {
+    let trimmed = raw.trim().to_ascii_lowercase();
+    let Some((local, domain)) = trimmed.split_once('@') else {
+        return Err(ValidationError::InvalidEmail);
+    };
+    if local.is_empty()
+        || domain.is_empty()
+        || !domain.contains('.')
+        || domain.starts_with('.')
+        || domain.ends_with('.')
+        || trimmed.contains(char::is_whitespace)
+        || trimmed.len() > 254
+    {
+        return Err(ValidationError::InvalidEmail);
+    }
+    Ok(trimmed)
+}
+
+pub fn validate_username(raw: &str) -> Result<String, ValidationError> {
+    let normalized = raw.trim().to_ascii_lowercase();
+    let len = normalized.len();
+    if !(3..=32).contains(&len) {
+        return Err(ValidationError::InvalidUsername);
+    }
+    if !normalized
+        .chars()
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
+    {
+        return Err(ValidationError::InvalidUsername);
+    }
+    Ok(normalized)
+}
+
+pub fn validate_password(password: &str) -> Result<(), ValidationError> {
+    let len = password.chars().count();
+    if !(10..=128).contains(&len) {
+        return Err(ValidationError::WeakPassword);
+    }
+    let lower = password.to_ascii_lowercase();
+    if COMMON_PASSWORDS.contains(&lower.as_str()) {
+        return Err(ValidationError::WeakPassword);
+    }
+    Ok(())
+}
+
+pub fn validate_verification_code(raw: &str) -> Result<String, ValidationError> {
+    let trimmed = raw.trim();
+    if trimmed.len() != 6 || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(ValidationError::InvalidVerificationCode);
+    }
+    Ok(trimmed.to_string())
+}
+
+pub fn validate_display_name(raw: &str) -> Result<String, ValidationError> {
+    let trimmed = raw.trim();
+    let len = trimmed.chars().count();
+    if !(1..=64).contains(&len) {
+        return Err(ValidationError::InvalidDisplayName);
+    }
+    Ok(trimmed.to_string())
+}
+
+pub fn validate_status(raw: &str) -> Result<String, ValidationError> {
+    let normalized = raw.trim().to_ascii_lowercase();
+    match normalized.as_str() {
+        "online" | "idle" | "dnd" | "offline" => Ok(normalized),
+        _ => Err(ValidationError::InvalidStatus),
+    }
+}
+
+pub fn validate_community_name(raw: &str) -> Result<String, ValidationError> {
+    let trimmed = raw.trim();
+    let len = trimmed.chars().count();
+    if !(2..=64).contains(&len) {
+        return Err(ValidationError::InvalidCommunityName);
+    }
+    Ok(trimmed.to_string())
+}
+
+pub fn validate_channel_kind(raw: &str) -> Result<String, ValidationError> {
+    let normalized = raw.trim().to_ascii_lowercase();
+    match normalized.as_str() {
+        "text" | "voice" => Ok(normalized),
+        _ => Err(ValidationError::InvalidChannelKind),
+    }
+}
+
+pub fn validate_channel_name(raw: &str, kind: &str) -> Result<String, ValidationError> {
+    let trimmed = raw.trim();
+    let len = trimmed.chars().count();
+    if !(1..=64).contains(&len) {
+        return Err(ValidationError::InvalidChannelName);
+    }
+    if kind == "text" {
+        let slug: String = trimmed
+            .to_ascii_lowercase()
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                    c
+                } else {
+                    '-'
+                }
+            })
+            .collect();
+        let cleaned = slug.trim_matches('-').to_string();
+        if cleaned.is_empty() {
+            return Err(ValidationError::InvalidChannelName);
+        }
+        Ok(cleaned)
+    } else {
+        Ok(trimmed.to_string())
+    }
+}
+
+pub fn validate_role_name(raw: &str) -> Result<String, ValidationError> {
+    let trimmed = raw.trim();
+    let len = trimmed.chars().count();
+    if !(1..=48).contains(&len) {
+        return Err(ValidationError::InvalidRoleName);
+    }
+    Ok(trimmed.to_string())
+}
+
+pub fn validate_message_content(raw: &str) -> Result<String, ValidationError> {
+    let trimmed = raw.trim();
+    let len = trimmed.chars().count();
+    if !(1..=4000).contains(&len) {
+        return Err(ValidationError::InvalidMessageContent);
+    }
+    Ok(trimmed.to_string())
+}
+
+pub fn validate_emoji(raw: &str) -> Result<String, ValidationError> {
+    let trimmed = raw.trim();
+    let len = trimmed.chars().count();
+    if !(1..=64).contains(&len) || trimmed.chars().any(char::is_whitespace) {
+        return Err(ValidationError::InvalidEmoji);
+    }
+    Ok(trimmed.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalizes_and_validates_email() {
+        assert_eq!(
+            normalize_email("  Alice@Example.COM "),
+            Ok(String::from("alice@example.com"))
+        );
+        assert_eq!(
+            normalize_email("not-an-email"),
+            Err(ValidationError::InvalidEmail)
+        );
+        assert_eq!(
+            normalize_email("a@.com"),
+            Err(ValidationError::InvalidEmail)
+        );
+    }
+
+    #[test]
+    fn validates_username_password_and_code() {
+        assert_eq!(validate_username("Alex_01"), Ok(String::from("alex_01")));
+        assert_eq!(
+            validate_username("ab"),
+            Err(ValidationError::InvalidUsername)
+        );
+        assert_eq!(
+            validate_password("password123"),
+            Err(ValidationError::WeakPassword)
+        );
+        assert_eq!(validate_password("correct-horse-battery-staple"), Ok(()));
+        assert_eq!(
+            validate_verification_code(" 042918 "),
+            Ok(String::from("042918"))
+        );
+        assert_eq!(
+            validate_verification_code("12ab56"),
+            Err(ValidationError::InvalidVerificationCode)
+        );
+    }
+}

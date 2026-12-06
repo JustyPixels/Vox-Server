@@ -1,0 +1,19 @@
+{$VOX_DOMAIN:localhost} {
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+    }
+
+    handle_path /livekit* {
+        reverse_proxy livekit:7880 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+
+    reverse_proxy vox-server:8080 {
+        header_up X-Real-IP {remote_host}
+    }
+}

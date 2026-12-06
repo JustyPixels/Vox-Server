@@ -1,0 +1,117 @@
+# Vox Self-Hosted Production Stack (v0.1.0)
+# Services: PostgreSQL 17, Vox Server, LiveKit SFU, Coturn STUN/TURN, Caddy TLS Reverse Proxy
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: vox-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vox}
+      POSTGRES_USER: ${POSTGRES_USER:-vox}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    volumes:
+      - vox_pgdata:/var/lib/postgresql/data
+    networks:
+      - vox_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vox} -d ${POSTGRES_DB:-vox}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  vox-server:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.server
+    container_name: vox-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      VOX_BIND_ADDR: 0.0.0.0:8080
+      VOX_SERVER_NAME: ${VOX_SERVER_NAME:-Vox Self-Hosted Server}
+      VOX_PUBLIC_URL: ${VOX_PUBLIC_URL:-https://localhost}
+      DATABASE_URL: postgres://${POSTGRES_USER:-vox}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-vox}
+      VOX_AUTO_MIGRATE: ${VOX_AUTO_MIGRATE:-true}
+      VOX_LOG: ${VOX_LOG:-vox_server=info,tower_http=info,sqlx::query=warn}
+      VOX_LOG_FORMAT: ${VOX_LOG_FORMAT:-json}
+      VOX_JWT_ED25519_SEED: ${VOX_JWT_ED25519_SEED:?VOX_JWT_ED25519_SEED must be set in .env}
+      VOX_CODE_PEPPER: ${VOX_CODE_PEPPER:?VOX_CODE_PEPPER must be set in .env}
+      VOX_REGISTRATION_ENABLED: ${VOX_REGISTRATION_ENABLED:-true}
+      VOX_ATTACHMENTS_DIR: /data/attachments
+      VOX_MAX_UPLOAD_BYTES: ${VOX_MAX_UPLOAD_BYTES:-26214400}
+      VOX_ALLOW_EXECUTABLES: ${VOX_ALLOW_EXECUTABLES:-false}
+      VOX_P2P_ALLOWED: ${VOX_P2P_ALLOWED:-true}
+      VOX_STUN_URLS: ${VOX_STUN_URLS:-}
+      VOX_TURN_URLS: ${VOX_TURN_URLS:-}
+      VOX_TURN_STATIC_SECRET: ${VOX_TURN_STATIC_SECRET:-}
+      VOX_LIVEKIT_URL: ${VOX_LIVEKIT_URL:-}
+      VOX_LIVEKIT_API_KEY: ${VOX_LIVEKIT_API_KEY:-}
+      VOX_LIVEKIT_API_SECRET: ${VOX_LIVEKIT_API_SECRET:-}
+      VOX_SMTP_HOST: ${VOX_SMTP_HOST:-}
+      VOX_SMTP_PORT: ${VOX_SMTP_PORT:-587}
+      VOX_SMTP_ENCRYPTION: ${VOX_SMTP_ENCRYPTION:-starttls}
+      VOX_SMTP_USERNAME: ${VOX_SMTP_USERNAME:-}
+      VOX_SMTP_PASSWORD: ${VOX_SMTP_PASSWORD:-}
+      VOX_SMTP_FROM_ADDRESS: ${VOX_SMTP_FROM_ADDRESS:-noreply@localhost}
+      VOX_SMTP_FROM_NAME: ${VOX_SMTP_FROM_NAME:-Vox Server}
+    volumes:
+      - vox_attachments:/data/attachments
+    networks:
+      - vox_internal
+
+  livekit:
+    image: livekit/livekit-server:v1.8
+    container_name: vox-livekit
+    restart: unless-stopped
+    ports:
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+    volumes:
+      - ./livekit/livekit.yaml:/etc/livekit.yaml:ro
+    command: ["--config", "/etc/livekit.yaml"]
+    networks:
+      - vox_internal
+
+  coturn:
+    image: coturn/coturn:4.6-alpine
+    container_name: vox-coturn
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+    command:
+      - "-c"
+      - "/etc/coturn/turnserver.conf"
+      - "--static-auth-secret=${VOX_TURN_STATIC_SECRET:-replace-with-turn-secret}"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: vox-caddy
+    restart: unless-stopped
+    depends_on:
+      - vox-server
+      - livekit
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      VOX_DOMAIN: ${VOX_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - vox_internal
+
+networks:
+  vox_internal:
+    driver: bridge
+
+volumes:
+  vox_pgdata:
+  vox_attachments:
+  caddy_data:
+  caddy_config:
