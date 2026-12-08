@@ -306,8 +306,6 @@ pub async fn register(
     }
 
     let email = normalize_email(&payload.email).map_err(|e| AppError::Validation(e.to_string()))?;
-    check_rate_limit(&state, &format!("register:{email}"), 5, 3600)?;
-
     let username =
         validate_username(&payload.username).map_err(|e| AppError::Validation(e.to_string()))?;
     validate_password(&payload.password).map_err(|e| AppError::Validation(e.to_string()))?;
@@ -317,6 +315,7 @@ pub async fn register(
         }
         _ => username.clone(),
     };
+    check_rate_limit(&state, &format!("register:{email}"), 5, 3600)?;
 
     let pool = state
         .db

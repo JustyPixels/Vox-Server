@@ -511,9 +511,8 @@ impl CallSignalingManager {
             part.screen_sharing = data.screen_sharing;
 
             let recipients: Vec<Uuid> = call.participants.keys().copied().collect();
-            let upgrade = if data.screen_sharing
+            let upgrade = if (data.camera_on || data.screen_sharing)
                 && call.topology == "p2p"
-                && call.participants.len() >= 3
                 && livekit.is_enabled()
             {
                 call.topology = String::from("sfu");

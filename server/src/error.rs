@@ -91,7 +91,7 @@ impl IntoResponse for AppError {
                 (
                     StatusCode::TOO_MANY_REQUESTS,
                     ApiErrorCode::RateLimitExceeded,
-                    String::from("Too many requests. Please try again shortly."),
+                    format!("Too many requests. Please try again in {retry_after_secs} seconds."),
                 )
             }
             Self::PayloadTooLarge(msg) => (
