@@ -6,14 +6,21 @@ use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 use vox_protocol::{DmThreadDto, GatewayServerEvent, OpenDmRequest, new_id};
 
-use crate::{auth::extractor::AuthenticatedUser, error::AppError, state::ServerState};
+use crate::{
+    auth::extractor::AuthenticatedUser, error::AppError, routes::users::resolve_user_id_by_handle,
+    state::ServerState,
+};
 
 #[derive(Debug, FromRow)]
 struct DmRow {
     channel_id: Uuid,
     peer_user_id: Uuid,
     peer_username: String,
+    peer_tag: String,
     peer_display_name: String,
+    peer_avatar_key: Option<String>,
+    peer_banner_key: Option<String>,
+    peer_bio: Option<String>,
     peer_status: String,
     last_message_id: Option<Uuid>,
     last_message_preview: Option<String>,
@@ -31,7 +38,11 @@ async fn load_dm_thread(
             c.id AS channel_id,
             u.id AS peer_user_id,
             u.username AS peer_username,
+            u.tag AS peer_tag,
             u.display_name AS peer_display_name,
+            u.avatar_key AS peer_avatar_key,
+            u.banner_key AS peer_banner_key,
+            u.bio AS peer_bio,
             u.status AS peer_status,
             lm.id AS last_message_id,
             LEFT(lm.content, 120) AS last_message_preview,
@@ -70,7 +81,11 @@ async fn load_dm_thread(
         channel_id: row.channel_id,
         peer_user_id: row.peer_user_id,
         peer_username: row.peer_username,
+        peer_tag: row.peer_tag,
         peer_display_name: row.peer_display_name,
+        peer_avatar_key: row.peer_avatar_key,
+        peer_banner_key: row.peer_banner_key,
+        peer_bio: row.peer_bio,
         peer_status: row.peer_status,
         last_message_id: row.last_message_id,
         last_message_preview: row.last_message_preview,
@@ -93,7 +108,11 @@ pub async fn list_dms(
             c.id AS channel_id,
             u.id AS peer_user_id,
             u.username AS peer_username,
+            u.tag AS peer_tag,
             u.display_name AS peer_display_name,
+            u.avatar_key AS peer_avatar_key,
+            u.banner_key AS peer_banner_key,
+            u.bio AS peer_bio,
             u.status AS peer_status,
             lm.id AS last_message_id,
             LEFT(lm.content, 120) AS last_message_preview,
@@ -135,7 +154,11 @@ pub async fn list_dms(
             channel_id: row.channel_id,
             peer_user_id: row.peer_user_id,
             peer_username: row.peer_username,
+            peer_tag: row.peer_tag,
             peer_display_name: row.peer_display_name,
+            peer_avatar_key: row.peer_avatar_key,
+            peer_banner_key: row.peer_banner_key,
+            peer_bio: row.peer_bio,
             peer_status: row.peer_status,
             last_message_id: row.last_message_id,
             last_message_preview: row.last_message_preview,
@@ -171,19 +194,7 @@ pub async fn open_dm(
             .fetch_optional(pool)
             .await?
             .ok_or(AppError::NotFound)?,
-        (None, Some(username)) => {
-            let normalized = username.trim().to_ascii_lowercase();
-            if normalized.is_empty() {
-                return Err(AppError::Validation(String::from(
-                    "target_username or target_user_id is required.",
-                )));
-            }
-            sqlx::query_scalar::<_, Uuid>("SELECT id FROM users WHERE LOWER(username) = $1")
-                .bind(normalized)
-                .fetch_optional(pool)
-                .await?
-                .ok_or(AppError::NotFound)?
-        }
+        (None, Some(username)) => resolve_user_id_by_handle(pool, username).await?,
         (None, None) => {
             return Err(AppError::Validation(String::from(
                 "target_user_id or target_username is required.",

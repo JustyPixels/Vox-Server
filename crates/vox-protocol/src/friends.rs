@@ -5,7 +5,15 @@ use uuid::Uuid;
 pub struct FriendUserDto {
     pub user_id: Uuid,
     pub username: String,
+    #[serde(default)]
+    pub tag: String,
     pub display_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub banner_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bio: Option<String>,
     pub status: String,
     pub custom_status: Option<String>,
     pub since: String,
@@ -17,7 +25,11 @@ pub struct FriendRequestDto {
     pub direction: String,
     pub user_id: Uuid,
     pub username: String,
+    #[serde(default)]
+    pub tag: String,
     pub display_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar_key: Option<String>,
     pub status: String,
     pub custom_status: Option<String>,
     pub created_at: String,
@@ -27,7 +39,11 @@ pub struct FriendRequestDto {
 pub struct BlockedUserDto {
     pub user_id: Uuid,
     pub username: String,
+    #[serde(default)]
+    pub tag: String,
     pub display_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar_key: Option<String>,
     pub blocked_at: String,
 }
 

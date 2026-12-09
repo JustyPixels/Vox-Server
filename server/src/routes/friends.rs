@@ -13,13 +13,20 @@ use vox_protocol::{
     SendFriendRequestPayload, SendFriendRequestResponse, new_id,
 };
 
-use crate::{auth::extractor::AuthenticatedUser, error::AppError, state::ServerState};
+use crate::{
+    auth::extractor::AuthenticatedUser, error::AppError, routes::users::resolve_user_id_by_handle,
+    state::ServerState,
+};
 
 #[derive(Debug, FromRow)]
 struct FriendRow {
     user_id: Uuid,
     username: String,
+    tag: String,
     display_name: String,
+    avatar_key: Option<String>,
+    banner_key: Option<String>,
+    bio: Option<String>,
     custom_status: Option<String>,
     since: OffsetDateTime,
 }
@@ -29,7 +36,9 @@ struct RequestRow {
     id: Uuid,
     user_id: Uuid,
     username: String,
+    tag: String,
     display_name: String,
+    avatar_key: Option<String>,
     custom_status: Option<String>,
     created_at: OffsetDateTime,
 }
@@ -38,8 +47,21 @@ struct RequestRow {
 struct BlockedRow {
     user_id: Uuid,
     username: String,
+    tag: String,
     display_name: String,
+    avatar_key: Option<String>,
     blocked_at: OffsetDateTime,
+}
+
+#[derive(Debug, FromRow)]
+struct UserSummaryRow {
+    username: String,
+    tag: String,
+    display_name: String,
+    avatar_key: Option<String>,
+    banner_key: Option<String>,
+    bio: Option<String>,
+    custom_status: Option<String>,
 }
 
 fn canonical_pair(a: Uuid, b: Uuid) -> (Uuid, Uuid) {
@@ -64,7 +86,11 @@ pub async fn list_friends(
         "SELECT
             u.id AS user_id,
             u.username,
+            u.tag,
             u.display_name,
+            u.avatar_key,
+            u.banner_key,
+            u.bio,
             u.custom_status,
             f.created_at AS since
          FROM friendships f
@@ -81,7 +107,9 @@ pub async fn list_friends(
             fr.id,
             u.id AS user_id,
             u.username,
+            u.tag,
             u.display_name,
+            u.avatar_key,
             u.custom_status,
             fr.created_at
          FROM friend_requests fr
@@ -98,7 +126,9 @@ pub async fn list_friends(
             fr.id,
             u.id AS user_id,
             u.username,
+            u.tag,
             u.display_name,
+            u.avatar_key,
             u.custom_status,
             fr.created_at
          FROM friend_requests fr
@@ -114,7 +144,9 @@ pub async fn list_friends(
         "SELECT
             u.id AS user_id,
             u.username,
+            u.tag,
             u.display_name,
+            u.avatar_key,
             ub.created_at AS blocked_at
          FROM user_blocks ub
          JOIN users u ON u.id = ub.blocked_id
@@ -142,7 +174,11 @@ pub async fn list_friends(
                 .unwrap_or_else(|| String::from("offline")),
             user_id: r.user_id,
             username: r.username,
+            tag: r.tag,
             display_name: r.display_name,
+            avatar_key: r.avatar_key,
+            banner_key: r.banner_key,
+            bio: r.bio,
             custom_status: r.custom_status,
             since: format_ts(r.since),
         })
@@ -159,7 +195,9 @@ pub async fn list_friends(
                 .unwrap_or_else(|| String::from("offline")),
             user_id: r.user_id,
             username: r.username,
+            tag: r.tag,
             display_name: r.display_name,
+            avatar_key: r.avatar_key,
             custom_status: r.custom_status,
             created_at: format_ts(r.created_at),
         })
@@ -176,7 +214,9 @@ pub async fn list_friends(
                 .unwrap_or_else(|| String::from("offline")),
             user_id: r.user_id,
             username: r.username,
+            tag: r.tag,
             display_name: r.display_name,
+            avatar_key: r.avatar_key,
             custom_status: r.custom_status,
             created_at: format_ts(r.created_at),
         })
@@ -187,7 +227,9 @@ pub async fn list_friends(
         .map(|r| BlockedUserDto {
             user_id: r.user_id,
             username: r.username,
+            tag: r.tag,
             display_name: r.display_name,
+            avatar_key: r.avatar_key,
             blocked_at: format_ts(r.blocked_at),
         })
         .collect();
@@ -215,24 +257,22 @@ pub async fn send_friend_request(
         return Err(AppError::RateLimited { retry_after_secs });
     }
 
-    let normalized = payload
-        .username
-        .trim()
-        .trim_start_matches('@')
-        .to_ascii_lowercase();
-    if normalized.is_empty() {
-        return Err(AppError::Validation(String::from("Username is required.")));
-    }
-
-    let target: (Uuid, String, String, Option<String>) = sqlx::query_as(
-        "SELECT id, username, display_name, custom_status FROM users WHERE LOWER(username) = $1",
+    let target_id = resolve_user_id_by_handle(pool, &payload.username).await?;
+    let target: UserSummaryRow = sqlx::query_as(
+        "SELECT username, tag, display_name, avatar_key, banner_key, bio, custom_status FROM users WHERE id = $1",
     )
-    .bind(&normalized)
-    .fetch_optional(pool)
-    .await?
-    .ok_or(AppError::NotFound)?;
-
-    let (target_id, target_username, target_display_name, target_custom_status) = target;
+    .bind(target_id)
+    .fetch_one(pool)
+    .await?;
+    let UserSummaryRow {
+        username: target_username,
+        tag: target_tag,
+        display_name: target_display_name,
+        avatar_key: target_avatar_key,
+        banner_key: target_banner_key,
+        bio: target_bio,
+        custom_status: target_custom_status,
+    } = target;
 
     if target_id == user.user_id {
         return Err(AppError::Validation(String::from(
@@ -338,7 +378,11 @@ pub async fn send_friend_request(
                 friend: Some(FriendUserDto {
                     user_id: target_id,
                     username: target_username,
+                    tag: target_tag,
                     display_name: target_display_name,
+                    avatar_key: target_avatar_key,
+                    banner_key: target_banner_key,
+                    bio: target_bio,
                     status: target_status,
                     custom_status: target_custom_status,
                     since: format_ts(since),
@@ -359,11 +403,12 @@ pub async fn send_friend_request(
     .fetch_one(pool)
     .await?;
 
-    let caller_info: (String, String, Option<String>) =
-        sqlx::query_as("SELECT username, display_name, custom_status FROM users WHERE id = $1")
-            .bind(user.user_id)
-            .fetch_one(pool)
-            .await?;
+    let caller_info: (String, String, String, Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT username, tag, display_name, avatar_key, custom_status FROM users WHERE id = $1",
+    )
+    .bind(user.user_id)
+    .fetch_one(pool)
+    .await?;
 
     let caller_status = state.gateway.effective_status(user.user_id).await;
     let target_status = state.gateway.effective_status(target_id).await;
@@ -373,9 +418,11 @@ pub async fn send_friend_request(
         direction: String::from("incoming"),
         user_id: user.user_id,
         username: caller_info.0,
-        display_name: caller_info.1,
+        tag: caller_info.1,
+        display_name: caller_info.2,
+        avatar_key: caller_info.3,
         status: caller_status,
-        custom_status: caller_info.2,
+        custom_status: caller_info.4,
         created_at: format_ts(created_at),
     };
 
@@ -392,7 +439,9 @@ pub async fn send_friend_request(
         direction: String::from("outgoing"),
         user_id: target_id,
         username: target_username,
+        tag: target_tag,
         display_name: target_display_name,
+        avatar_key: target_avatar_key,
         status: target_status,
         custom_status: target_custom_status,
         created_at: format_ts(created_at),
@@ -469,11 +518,12 @@ pub async fn accept_friend_request(
         .await?;
     tx.commit().await?;
 
-    let sender_info: (String, String, Option<String>) =
-        sqlx::query_as("SELECT username, display_name, custom_status FROM users WHERE id = $1")
-            .bind(sender_id)
-            .fetch_one(pool)
-            .await?;
+    let sender_info: UserSummaryRow = sqlx::query_as(
+        "SELECT username, tag, display_name, avatar_key, banner_key, bio, custom_status FROM users WHERE id = $1",
+    )
+    .bind(sender_id)
+    .fetch_one(pool)
+    .await?;
 
     state
         .gateway
@@ -490,10 +540,14 @@ pub async fn accept_friend_request(
     let sender_status = state.gateway.effective_status(sender_id).await;
     Ok(Json(FriendUserDto {
         user_id: sender_id,
-        username: sender_info.0,
-        display_name: sender_info.1,
+        username: sender_info.username,
+        tag: sender_info.tag,
+        display_name: sender_info.display_name,
+        avatar_key: sender_info.avatar_key,
+        banner_key: sender_info.banner_key,
+        bio: sender_info.bio,
         status: sender_status,
-        custom_status: sender_info.2,
+        custom_status: sender_info.custom_status,
         since: format_ts(since),
     }))
 }
@@ -593,8 +647,8 @@ pub async fn block_user(
         )));
     }
 
-    let target: (String, String) =
-        sqlx::query_as("SELECT username, display_name FROM users WHERE id = $1")
+    let target: (String, String, String, Option<String>) =
+        sqlx::query_as("SELECT username, tag, display_name, avatar_key FROM users WHERE id = $1")
             .bind(target_user_id)
             .fetch_optional(pool)
             .await?
@@ -645,7 +699,9 @@ pub async fn block_user(
     Ok(Json(BlockedUserDto {
         user_id: target_user_id,
         username: target.0,
-        display_name: target.1,
+        tag: target.1,
+        display_name: target.2,
+        avatar_key: target.3,
         blocked_at: format_ts(blocked_at),
     }))
 }

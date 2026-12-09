@@ -78,6 +78,16 @@ pub fn build_router(state: Arc<ServerState>) -> Router {
             "/api/v1/users/me",
             get(users::get_me).patch(users::update_me),
         )
+        .route("/api/v1/users/me/avatar", delete(users::delete_avatar))
+        .route("/api/v1/users/me/banner", delete(users::delete_banner))
+        .route(
+            "/api/v1/users/{user_id}/profile",
+            get(users::get_public_profile),
+        )
+        .route(
+            "/api/v1/users/{user_id}/media/{kind}",
+            get(users::get_user_media),
+        )
         .route(
             "/api/v1/users/me/notification-preferences",
             get(users::get_notification_preferences).put(users::update_notification_preferences),
@@ -200,6 +210,8 @@ pub fn build_router(state: Arc<ServerState>) -> Router {
 
     let upload_router = Router::new()
         .route("/api/v1/attachments", post(attachments::upload_attachment))
+        .route("/api/v1/users/me/avatar", post(users::upload_avatar))
+        .route("/api/v1/users/me/banner", post(users::upload_banner))
         .layer(DefaultBodyLimit::max(upload_limit))
         .layer(RequestBodyLimitLayer::new(upload_limit));
 

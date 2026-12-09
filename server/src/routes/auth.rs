@@ -8,8 +8,8 @@ use vox_protocol::{
     RefreshRequest, RegisterRequest, RegisterResponse, ResendVerificationRequest,
     ResetPasswordRequest, UserProfile, VerifyEmailRequest, new_id,
     validation::{
-        normalize_email, validate_display_name, validate_password, validate_username,
-        validate_verification_code,
+        normalize_email, validate_display_name, validate_password, validate_user_tag,
+        validate_username, validate_verification_code,
     },
 };
 
@@ -32,8 +32,11 @@ struct AuthUserRow {
     id: Uuid,
     email: String,
     username: String,
+    tag: String,
     display_name: String,
     avatar_key: Option<String>,
+    banner_key: Option<String>,
+    bio: Option<String>,
     password_hash: String,
     email_verified: bool,
     status: String,
@@ -47,8 +50,11 @@ impl From<AuthUserRow> for UserProfile {
             id: row.id,
             email: row.email,
             username: row.username,
+            tag: row.tag,
             display_name: row.display_name,
             avatar_key: row.avatar_key,
+            banner_key: row.banner_key,
+            bio: row.bio,
             email_verified: row.email_verified,
             status: row.status,
             custom_status: row.custom_status,
@@ -328,27 +334,67 @@ pub async fn register(
             .fetch_optional(pool)
             .await?;
 
+    let requested_tag = match payload.tag {
+        Some(raw) if !raw.trim().is_empty() => {
+            Some(validate_user_tag(&raw).map_err(|e| AppError::Validation(e.to_string()))?)
+        }
+        _ => None,
+    };
+    let tag = if let Some(t) = requested_tag {
+        t
+    } else {
+        use rand::Rng;
+        const ALPHANUM: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let mut selected = String::new();
+        for _attempt in 0..16 {
+            let candidate: String = {
+                let mut rng = rand::thread_rng();
+                (0..4)
+                    .map(|_| ALPHANUM[rng.gen_range(0..ALPHANUM.len())] as char)
+                    .collect()
+            };
+            let exists: bool = sqlx::query_scalar(
+                "SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(username) = LOWER($1) AND UPPER(tag) = UPPER($2))",
+            )
+            .bind(&username)
+            .bind(&candidate)
+            .fetch_one(pool)
+            .await?;
+            if !exists {
+                selected = candidate;
+                break;
+            }
+        }
+        if selected.is_empty() {
+            return Err(AppError::Conflict(String::from(
+                "Could not allocate a unique tag for this username. Please specify a custom #TAG.",
+            )));
+        }
+        selected
+    };
+
     let password_hash = hash_password(payload.password, argon2_settings(&state)).await?;
 
     let user_id = match existing {
         Some((_id, true)) => {
             return Err(AppError::Conflict(String::from(
-                "An account with this email or username already exists.",
+                "An account with this email already exists.",
             )));
         }
         Some((id, false)) => {
             sqlx::query(
-                "UPDATE users SET username = $2, display_name = $3, password_hash = $4, updated_at = NOW() WHERE id = $1",
+                "UPDATE users SET username = $2, tag = $3, display_name = $4, password_hash = $5, updated_at = NOW() WHERE id = $1",
             )
             .bind(id)
             .bind(&username)
+            .bind(&tag)
             .bind(&display_name)
             .bind(&password_hash)
             .execute(pool)
             .await
             .map_err(|e| match &e {
                 sqlx::Error::Database(db_err) if db_err.is_unique_violation() => {
-                    AppError::Conflict(String::from("Username is already taken."))
+                    AppError::Conflict(String::from("Username#TAG is already taken."))
                 }
                 _ => AppError::Database(e),
             })?;
@@ -358,13 +404,14 @@ pub async fn register(
             let id = new_id();
             sqlx::query(
                 r#"
-                INSERT INTO users (id, email, username, display_name, password_hash, email_verified)
-                VALUES ($1, $2, $3, $4, $5, FALSE)
+                INSERT INTO users (id, email, username, tag, display_name, password_hash, email_verified)
+                VALUES ($1, $2, $3, $4, $5, $6, FALSE)
                 "#,
             )
             .bind(id)
             .bind(&email)
             .bind(&username)
+            .bind(&tag)
             .bind(&display_name)
             .bind(&password_hash)
             .execute(pool)
@@ -372,7 +419,7 @@ pub async fn register(
             .map_err(|e| match &e {
                 sqlx::Error::Database(db_err) if db_err.is_unique_violation() => {
                     AppError::Conflict(String::from(
-                        "An account with this email or username already exists.",
+                        "An account with this email or Username#TAG already exists.",
                     ))
                 }
                 _ => AppError::Database(e),
@@ -412,7 +459,7 @@ pub async fn verify_email(
 
     let user: Option<UserRow> = sqlx::query_as(
         r#"
-        SELECT id, email, username, display_name, avatar_key, email_verified, status, custom_status, is_server_admin
+        SELECT id, email, username, tag, display_name, avatar_key, banner_key, bio, email_verified, status, custom_status, is_server_admin
         FROM users
         WHERE email = $1
         "#,
@@ -434,7 +481,7 @@ pub async fn verify_email(
         UPDATE users
         SET email_verified = TRUE, status = 'online', updated_at = NOW()
         WHERE id = $1
-        RETURNING id, email, username, display_name, avatar_key, email_verified, status, custom_status, is_server_admin
+        RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, email_verified, status, custom_status, is_server_admin
         "#,
     )
     .bind(user.id)
@@ -490,7 +537,7 @@ pub async fn login(
 
     let row: Option<AuthUserRow> = sqlx::query_as(
         r#"
-        SELECT id, email, username, display_name, avatar_key, password_hash, email_verified, status, custom_status, is_server_admin
+        SELECT id, email, username, tag, display_name, avatar_key, banner_key, bio, password_hash, email_verified, status, custom_status, is_server_admin
         FROM users
         WHERE email = $1
         "#,
@@ -581,7 +628,7 @@ pub async fn refresh(
 
     let user: UserRow = sqlx::query_as(
         r#"
-        SELECT id, email, username, display_name, avatar_key, email_verified, status, custom_status, is_server_admin
+        SELECT id, email, username, tag, display_name, avatar_key, banner_key, bio, email_verified, status, custom_status, is_server_admin
         FROM users
         WHERE id = $1
         "#,

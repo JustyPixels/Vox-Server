@@ -14,8 +14,12 @@ const COMMON_PASSWORDS: &[&str] = &[
 pub enum ValidationError {
     #[error("email address is invalid")]
     InvalidEmail,
-    #[error("username must be 3 to 32 characters using lowercase letters, digits, '_' or '-'")]
+    #[error("username must be 3 to 20 characters using lowercase letters, digits, '_' or '-'")]
     InvalidUsername,
+    #[error("tag must be 1 to 6 alphanumeric characters (A-Z, 0-9)")]
+    InvalidUserTag,
+    #[error("bio must be 500 characters or fewer")]
+    InvalidBio,
     #[error("password must be 10 to 128 characters and not a common password")]
     WeakPassword,
     #[error("verification code must be exactly 6 digits")]
@@ -59,7 +63,7 @@ pub fn normalize_email(raw: &str) -> Result<String, ValidationError> {
 pub fn validate_username(raw: &str) -> Result<String, ValidationError> {
     let normalized = raw.trim().to_ascii_lowercase();
     let len = normalized.len();
-    if !(3..=32).contains(&len) {
+    if !(3..=20).contains(&len) {
         return Err(ValidationError::InvalidUsername);
     }
     if !normalized
@@ -69,6 +73,23 @@ pub fn validate_username(raw: &str) -> Result<String, ValidationError> {
         return Err(ValidationError::InvalidUsername);
     }
     Ok(normalized)
+}
+
+pub fn validate_user_tag(raw: &str) -> Result<String, ValidationError> {
+    let trimmed = raw.trim().trim_start_matches('#').to_ascii_uppercase();
+    let len = trimmed.len();
+    if !(1..=6).contains(&len) || !trimmed.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return Err(ValidationError::InvalidUserTag);
+    }
+    Ok(trimmed)
+}
+
+pub fn validate_bio(raw: &str) -> Result<String, ValidationError> {
+    let trimmed = raw.trim();
+    if trimmed.chars().count() > 500 {
+        return Err(ValidationError::InvalidBio);
+    }
+    Ok(trimmed.to_string())
 }
 
 pub fn validate_password(password: &str) -> Result<(), ValidationError> {
@@ -220,5 +241,16 @@ mod tests {
             validate_verification_code("12ab56"),
             Err(ValidationError::InvalidVerificationCode)
         );
+        assert_eq!(validate_user_tag("#a7f2"), Ok(String::from("A7F2")));
+        assert_eq!(validate_user_tag("VOX999"), Ok(String::from("VOX999")));
+        assert_eq!(
+            validate_user_tag("TOO_LONG"),
+            Err(ValidationError::InvalidUserTag)
+        );
+        assert_eq!(
+            validate_username("this_username_is_way_too_long"),
+            Err(ValidationError::InvalidUsername)
+        );
+        assert!(validate_bio("Hello from Vox!").is_ok());
     }
 }

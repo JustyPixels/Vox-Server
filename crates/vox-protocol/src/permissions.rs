@@ -33,7 +33,9 @@ impl Permissions {
             | Self::EDIT_OWN_MESSAGES.0
             | Self::ATTACH_FILES.0
             | Self::CONNECT_VOICE.0
-            | Self::SPEAK.0,
+            | Self::SPEAK.0
+            | Self::SHARE_SCREEN.0
+            | Self::USE_CAMERA.0,
     );
 
     #[must_use]
@@ -87,6 +89,8 @@ mod tests {
         let admin = Permissions::ADMINISTRATOR;
         assert!(admin.contains(Permissions::MANAGE_SERVER));
         assert!(admin.contains(Permissions::CONNECT_VOICE));
+        assert!(Permissions::DEFAULT_MEMBER.contains(Permissions::SHARE_SCREEN));
+        assert!(Permissions::DEFAULT_MEMBER.contains(Permissions::USE_CAMERA));
 
         let after_overwrite = admin.apply_overwrite(Permissions::NONE, Permissions::SEND_MESSAGES);
         assert!(after_overwrite.contains(Permissions::SEND_MESSAGES));

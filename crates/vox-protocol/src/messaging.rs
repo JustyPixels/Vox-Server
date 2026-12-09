@@ -33,7 +33,11 @@ pub struct MessageDto {
     pub community_id: Option<Uuid>,
     pub author_id: Uuid,
     pub author_username: String,
+    #[serde(default)]
+    pub author_tag: String,
     pub author_display_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author_avatar_key: Option<String>,
     pub reply_to_id: Option<Uuid>,
     pub reply_preview: Option<MessageReplyPreview>,
     pub client_nonce: Option<Uuid>,
@@ -86,7 +90,15 @@ pub struct DmThreadDto {
     pub channel_id: Uuid,
     pub peer_user_id: Uuid,
     pub peer_username: String,
+    #[serde(default)]
+    pub peer_tag: String,
     pub peer_display_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub peer_avatar_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub peer_banner_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub peer_bio: Option<String>,
     pub peer_status: String,
     pub last_message_id: Option<Uuid>,
     pub last_message_preview: Option<String>,

@@ -18,9 +18,9 @@ pub const MIN_CLIENT_VERSION: &str = "0.1.0";
 pub use attachments::{AttachmentDataDto, AttachmentDto, NotificationPreferencesDto};
 pub use auth::{
     AuthTokensResponse, ForgotPasswordRequest, GenericMessageResponse, LoginRequest, LogoutRequest,
-    RefreshRequest, RegisterRequest, RegisterResponse, ResendVerificationRequest,
-    ResetPasswordRequest, SessionSummary, SmtpTestRequest, SmtpTestResponse, UpdateProfileRequest,
-    UserProfile, VerifyEmailRequest, WizardStepState,
+    PublicUserProfile, RefreshRequest, RegisterRequest, RegisterResponse,
+    ResendVerificationRequest, ResetPasswordRequest, SessionSummary, SmtpTestRequest,
+    SmtpTestResponse, UpdateProfileRequest, UserProfile, VerifyEmailRequest, WizardStepState,
 };
 pub use communities::{
     ChannelDto, ChannelOverwriteRequest, ChannelPermissionsResponse, CommunityDetails,

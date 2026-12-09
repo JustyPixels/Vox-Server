@@ -42,7 +42,15 @@ pub struct RoleDto {
 pub struct MemberDto {
     pub user_id: Uuid,
     pub username: String,
+    #[serde(default)]
+    pub tag: String,
     pub display_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub banner_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bio: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nickname: Option<String>,
     pub status: String,

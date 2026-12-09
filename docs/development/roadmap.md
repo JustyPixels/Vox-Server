@@ -1,0 +1,29 @@
+# Vox Development Roadmap
+
+> **Last Updated:** Phase 13 Complete — `v0.1.0` Release (2026-12-05).
+> **Current Gate:** **v0.1.0 Released** (`JustyPixels/Vox` & `JustyPixels/Vox-Server`).
+
+---
+
+## Phase Overview
+
+| Phase | Name | Status | Depends On | Priority | Key Deliverables |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **0** | **Research & Architecture** | **Complete** | — | P0 | Research docs, ADRs, system/network/media/DB/API design, threat model, roadmap |
+| **1** | **Project Foundation** | **Complete** | Phase 0 | P0 | Cargo + pnpm workspace, Tauri v2 shell, React + Tailwind v4, lint/fmt/test/CI, `tracing` |
+| **2** | **UI Foundation** | **Complete** | Phase 1 | P0 | Vox design system, main Discord-inspired layout, reusable primitives, settings shell |
+| **3** | **Server Foundation** | **Complete** | Phase 1 | P0 | `vox-server` Axum skeleton, PostgreSQL + `sqlx` migrations, Docker Compose, health checks |
+| **4** | **Authentication & Onboarding** | **Complete** | Phase 2, 3 | P0 | First-startup wizard, register, email verification (`lettre`), Argon2id, sessions, keyring, recovery |
+| **5** | **Communities & Permissions** | **Complete** | Phase 4 | P0 | Communities, text/voice channels, 64-bit RBAC roles & overwrites, invites |
+| **6** | **Messaging** | **Complete** | Phase 5 | P0 | Channel & DM messages, UUIDv7 pagination, WS real-time sync, outbox, edits, deletes, replies, reactions |
+| **7** | **Friends & Presence** | **Complete** | Phase 4, 6 | P1 | Friend requests, blocking, online/idle/DND/offline presence, custom status |
+| **8** | **Voice Foundation (P2P)** | **Complete** | Phase 4, 7 | P0 | WS signaling, Coturn STUN/TURN, 1:1 & 2–3 P2P voice, VAD, global PTT, diagnostics |
+| **9** | **SFU & Group Voice** | **Complete** | Phase 3, 8 | P0 | LiveKit SFU integration, community voice channels, 4+ auto-upgrade, active speaker |
+| **10** | **Camera & Screen Sharing** | **Complete** | Phase 9 | P1 | Camera preview/toggle, screen/window share, simulcast, user routing preferences |
+| **11** | **Notifications & Attachments** | **Complete** | Phase 6, 7 | P1 | Desktop notifications, mute/DND rules, validated file uploads/downloads |
+| **12** | **Stability & Optimization** | **Complete** | Phase 1–11 | P0 | CPU/RAM/network profiling, reconnect hardening, security audit, regression suite |
+| **13** | **Release Preparation** | **Complete** | Phase 12 | P0 | Windows installer & portable, self-hosted Docker bundle, guides, website, `v0.1.0` release |
+
+## Maintenance Releases
+
+- **`v0.1.3`:** Fixed native Windows screen-share heap corruption crash (`ManuallyDrop<PROPVARIANT>`), enabled `SHARE_SCREEN` & `USE_CAMERA` on default `@everyone` roles + role permission editor, added profile avatars/banners (PNG/JPEG/WebP/GIF) + bio + `Username#TAG` identifiers, added UI/voice sound effects + animations + Reduce Motion toggle, removed QA view switcher from the live header, and added a custom frameless window titlebar.

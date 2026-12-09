@@ -1,0 +1,42 @@
+# Vox Milestones & Acceptance Criteria
+
+> **Document Status:** Phase 13 Complete — `v0.1.0` Released.
+
+---
+
+## Phase 0 — Research & Architecture (Complete)
+- **Deliverables:** `AGENTS.md`, `README.md`, 6 research docs, 5 architecture docs, 6 ADRs, threat model, self-hosting architecture, roadmap, milestones, conventions.
+- **Gate:** User reviews Phase 0 Completion Report and approves architecture + unresolved decisions.
+
+---
+
+## Phase 1 — Project Foundation (Complete)
+- **Goals:** Establish a working, linted, tested monorepo with a running Tauri v2 desktop window, `vox-server` health skeleton, shared `vox-protocol` crate, structured logging, and CI.
+- **Scope:**
+  - Initialize Git repository and workspace (`Cargo.toml` workspace + `pnpm-workspace.yaml`).
+  - Create `crates/vox-protocol` (shared DTOs, UUIDv7 helpers, error types).
+  - Create `apps/desktop` (Tauri v2 + React 19 + TypeScript strict + Vite + Tailwind v4 + `tauri-specta` + `tracing`/`tauri-plugin-log` + capability config).
+  - Create `server/` (`vox-server` minimal Axum binary with `/health/live`).
+  - Configure `rustfmt`, `clippy -D warnings`, ESLint, Prettier, Vitest, `cargo test`, and GitHub Actions CI.
+- **Acceptance Criteria:**
+  - `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` pass.
+  - `pnpm lint`, `pnpm typecheck`, `pnpm test` pass.
+  - `apps/desktop` builds and opens a clean Vox window on Windows.
+  - `vox-server` builds, starts, and responds `200 OK` on `/health/live`.
+
+---
+
+## Phases 2–13 (Summary Targets)
+- **Phase 2 — UI Foundation:** Vox visual identity tokens (colors, typography, spacing, radii), 3-column Discord-inspired shell (Server rail, Channel/DM sidebar, Main stage + optional Member list, User/Voice dock), Settings modal, loading/error/empty states, clearly isolated mock data.
+- **Phase 3 — Server Foundation:** `vox-server` config, PostgreSQL 17 `sqlx` pool + initial migrations, `/health/ready`, structured logging, Docker Compose (`caddy`, `vox-server`, `postgres`).
+- **Phase 4 — Authentication & Onboarding:** 7-step resumable First-Startup Wizard, registration, `lettre` email verification codes, Argon2id, Ed25519 JWT + rotating refresh tokens in OS Keyring, password recovery, admin SMTP test.
+- **Phase 5 — Communities & Permissions:** Community CRUD, invites, text/voice channels, 64-bit RBAC roles & channel overwrites, server-authoritative permission enforcement tests.
+- **Phase 6 — Messaging:** Channel & DM messages, UUIDv7 keyset pagination, WebSocket `/ws/v1` gateway with `RESUME`, local SQLite cache & `outbox`, edits, deletes, replies, reactions, typing indicators, unread state.
+- **Phase 7 — Friends & Presence:** Friend requests, accept/reject/remove, directional blocking, ephemeral presence (`online`/`idle`/`dnd`/`offline`) + custom status.
+- **Phase 8 — Voice Foundation (P2P):** WebSocket call signaling, Coturn ephemeral HMAC-SHA1 credentials, 1:1 & 2–3 P2P voice, mute/deafen, global PTT (`tauri-plugin-global-shortcut`), VAD, device test, connection diagnostics.
+- **Phase 9 — SFU & Group Voice:** LiveKit Server + `livekit-api`, community voice channels, automatic P2P→SFU upgrade at 4+ participants, active speaker detection.
+- **Phase 10 — Camera & Screen Sharing:** Camera preview/toggle, monitor/window screen share, simulcast, `Automatic`/`Prefer P2P`/`Prefer SFU`/`Hide IP` settings, Windows/Linux/macOS docs.
+- **Phase 11 — Notifications & Attachments:** Native OS notifications (`tauri-plugin-notification`), per-community/channel mute rules, validated file uploads/downloads (magic bytes, size limits, safe headers).
+- **Phase 12 — Stability & Optimization:** CPU/RAM/network profiling, virtualized message list tuning, reconnect stress tests, security audit.
+- **Phase 13 — Release Preparation:** Windows NSIS/MSI installer, self-hosted Docker release bundle, admin/user/backup/troubleshooting guides.
+- **`v0.1.3` Patch Release:** Native screen-share stability fix, default `SHARE_SCREEN`/`USE_CAMERA` voice permissions, user avatars/banners/GIFs + bio + `Username#TAG`, UI/voice SFX + animations + Reduce Motion toggle, clean header, and custom frameless titlebar.

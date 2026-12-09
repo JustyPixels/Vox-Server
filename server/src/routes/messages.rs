@@ -37,7 +37,9 @@ struct MessageRow {
     channel_id: Uuid,
     author_id: Uuid,
     author_username: String,
+    author_tag: String,
     author_display_name: String,
+    author_avatar_key: Option<String>,
     reply_to_id: Option<Uuid>,
     client_nonce: Option<Uuid>,
     content: String,
@@ -293,7 +295,9 @@ async fn hydrate_messages(
             community_id,
             author_id: r.author_id,
             author_username: r.author_username,
+            author_tag: r.author_tag,
             author_display_name: r.author_display_name,
+            author_avatar_key: r.author_avatar_key,
             reply_to_id: r.reply_to_id,
             reply_preview: r.reply_to_id.and_then(|id| replies_by_id.get(&id).cloned()),
             client_nonce: r.client_nonce,
@@ -323,7 +327,7 @@ async fn load_single_message(
     let row = sqlx::query_as::<_, MessageRow>(
         "SELECT
             m.id, m.channel_id, m.author_id,
-            u.username AS author_username, u.display_name AS author_display_name,
+            u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
             m.reply_to_id, m.client_nonce, m.content,
             m.edited_at, m.deleted_at, m.created_at
          FROM messages m
@@ -359,7 +363,7 @@ pub async fn list_messages(
         let rows = sqlx::query_as::<_, MessageRow>(
             "SELECT
                 m.id, m.channel_id, m.author_id,
-                u.username AS author_username, u.display_name AS author_display_name,
+                u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
                 m.reply_to_id, m.client_nonce, m.content,
                 m.edited_at, m.deleted_at, m.created_at
              FROM messages m
@@ -378,7 +382,7 @@ pub async fn list_messages(
         let rows = sqlx::query_as::<_, MessageRow>(
             "SELECT
                 m.id, m.channel_id, m.author_id,
-                u.username AS author_username, u.display_name AS author_display_name,
+                u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
                 m.reply_to_id, m.client_nonce, m.content,
                 m.edited_at, m.deleted_at, m.created_at
              FROM messages m
@@ -397,7 +401,7 @@ pub async fn list_messages(
         let rows = sqlx::query_as::<_, MessageRow>(
             "SELECT
                 m.id, m.channel_id, m.author_id,
-                u.username AS author_username, u.display_name AS author_display_name,
+                u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
                 m.reply_to_id, m.client_nonce, m.content,
                 m.edited_at, m.deleted_at, m.created_at
              FROM messages m

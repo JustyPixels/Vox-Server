@@ -56,7 +56,11 @@ struct RoleRow {
 struct MemberRow {
     user_id: Uuid,
     username: String,
+    tag: String,
     display_name: String,
+    avatar_key: Option<String>,
+    banner_key: Option<String>,
+    bio: Option<String>,
     nickname: Option<String>,
     status: String,
     custom_status: Option<String>,
@@ -112,7 +116,7 @@ pub async fn load_community_details(
 
     let member_rows: Vec<MemberRow> = sqlx::query_as(
         r#"
-        SELECT u.id AS user_id, u.username, u.display_name, cm.nickname, u.status, u.custom_status
+        SELECT u.id AS user_id, u.username, u.tag, u.display_name, u.avatar_key, u.banner_key, u.bio, cm.nickname, u.status, u.custom_status
         FROM community_members cm
         JOIN users u ON u.id = cm.user_id
         WHERE cm.community_id = $1
@@ -166,7 +170,11 @@ pub async fn load_community_details(
             MemberDto {
                 user_id: m.user_id,
                 username: m.username,
+                tag: m.tag,
                 display_name: m.display_name,
+                avatar_key: m.avatar_key,
+                banner_key: m.banner_key,
+                bio: m.bio,
                 nickname: m.nickname,
                 status: m.status,
                 custom_status: m.custom_status,
