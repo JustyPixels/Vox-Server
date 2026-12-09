@@ -563,13 +563,19 @@ impl CallSignalingManager {
         }
     }
 
-    pub async fn handle_user_disconnect(&self, gateway: &Arc<GatewayHub>, user_id: Uuid) {
+    pub async fn leave_other_calls(
+        &self,
+        gateway: &Arc<GatewayHub>,
+        user_id: Uuid,
+        keep_call_id: Option<Uuid>,
+    ) {
         let call_ids: Vec<Uuid> = {
             let calls = self.calls.lock().await;
             calls
                 .iter()
-                .filter(|(_, c)| {
-                    c.participants.contains_key(&user_id) || c.invited.contains(&user_id)
+                .filter(|(id, c)| {
+                    Some(**id) != keep_call_id
+                        && (c.participants.contains_key(&user_id) || c.invited.contains(&user_id))
                 })
                 .map(|(id, _)| *id)
                 .collect()
@@ -578,5 +584,9 @@ impl CallSignalingManager {
         for call_id in call_ids {
             self.hangup_call(gateway, user_id, call_id).await;
         }
+    }
+
+    pub async fn handle_user_disconnect(&self, gateway: &Arc<GatewayHub>, user_id: Uuid) {
+        self.leave_other_calls(gateway, user_id, None).await;
     }
 }

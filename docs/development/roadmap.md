@@ -27,3 +27,4 @@
 ## Maintenance Releases
 
 - **`v0.1.3`:** Fixed native Windows screen-share heap corruption crash (`ManuallyDrop<PROPVARIANT>`), enabled `SHARE_SCREEN` & `USE_CAMERA` on default `@everyone` roles + role permission editor, added profile avatars/banners (PNG/JPEG/WebP/GIF) + bio + `Username#TAG` identifiers, added UI/voice sound effects + animations + Reduce Motion toggle, removed QA view switcher from the live header, and added a custom frameless window titlebar.
+- **`v0.1.4`:** Enforced single active voice channel/call (auto-leaving previous call/channel on join/accept), fixed blank screen sharing (Win32 `SelectObject` before `GetDIBits`, GPU window fallback, DOM-mounted canvas + `requestFrame`), fixed P2P mic audio loss on screen share, added 2.5s auto-refreshing screen-share picker, moved call connection status & ping-over-time graph into a bottom Wi-Fi dock popover, added a bottom user profile pop-up card, and upgraded the Discord-like marimba call ringtone.

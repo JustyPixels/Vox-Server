@@ -512,6 +512,14 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
                     GatewayClientFrame::CallInvite { d } => {
                         if let Some(pool) = state.db.as_ref() {
                             state
+                                .voice_channels
+                                .handle_user_disconnect(pool, &state.gateway, user_id)
+                                .await;
+                            state
+                                .calls
+                                .handle_user_disconnect(&state.gateway, user_id)
+                                .await;
+                            state
                                 .calls
                                 .invite_call(
                                     pool,
@@ -525,6 +533,14 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
                     }
                     GatewayClientFrame::CallAccept { d } => {
                         if let Some(pool) = state.db.as_ref() {
+                            state
+                                .voice_channels
+                                .handle_user_disconnect(pool, &state.gateway, user_id)
+                                .await;
+                            state
+                                .calls
+                                .leave_other_calls(&state.gateway, user_id, Some(d.call_id))
+                                .await;
                             state
                                 .calls
                                 .accept_call(

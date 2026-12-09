@@ -40,3 +40,4 @@
 - **Phase 12 — Stability & Optimization:** CPU/RAM/network profiling, virtualized message list tuning, reconnect stress tests, security audit.
 - **Phase 13 — Release Preparation:** Windows NSIS/MSI installer, self-hosted Docker release bundle, admin/user/backup/troubleshooting guides.
 - **`v0.1.3` Patch Release:** Native screen-share stability fix, default `SHARE_SCREEN`/`USE_CAMERA` voice permissions, user avatars/banners/GIFs + bio + `Username#TAG`, UI/voice SFX + animations + Reduce Motion toggle, clean header, and custom frameless titlebar.
+- **`v0.1.4` Patch Release:** Single active call/channel enforcement, fixed blank P2P/SFU screen share & P2P mic audio preservation, real-time screen-share picker, bottom connection status dock + ping graph, bottom user profile pop-up, and upgraded Discord-like marimba ringtone.

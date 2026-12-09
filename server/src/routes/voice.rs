@@ -77,6 +77,11 @@ pub async fn mint_voice_channel_token(
     )?;
 
     state
+        .calls
+        .handle_user_disconnect(&state.gateway, user.user_id)
+        .await;
+
+    state
         .voice_channels
         .join_channel(
             pool,
