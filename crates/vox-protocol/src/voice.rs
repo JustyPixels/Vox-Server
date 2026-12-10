@@ -124,6 +124,8 @@ pub struct VoiceSettingsDto {
     pub screen_share_audio: bool,
     #[serde(default = "default_true")]
     pub simulcast_enabled: bool,
+    #[serde(default = "default_true")]
+    pub rnnoise_enabled: bool,
 }
 
 fn default_routing_preference() -> String {
@@ -162,6 +164,7 @@ impl Default for VoiceSettingsDto {
             screen_resolution: default_screen_resolution(),
             screen_share_audio: true,
             simulcast_enabled: true,
+            rnnoise_enabled: true,
         }
     }
 }

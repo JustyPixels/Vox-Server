@@ -28,3 +28,13 @@
 
 - **`v0.1.3`:** Fixed native Windows screen-share heap corruption crash (`ManuallyDrop<PROPVARIANT>`), enabled `SHARE_SCREEN` & `USE_CAMERA` on default `@everyone` roles + role permission editor, added profile avatars/banners (PNG/JPEG/WebP/GIF) + bio + `Username#TAG` identifiers, added UI/voice sound effects + animations + Reduce Motion toggle, removed QA view switcher from the live header, and added a custom frameless window titlebar.
 - **`v0.1.4`:** Enforced single active voice channel/call (auto-leaving previous call/channel on join/accept), fixed blank screen sharing (Win32 `SelectObject` before `GetDIBits`, GPU window fallback, DOM-mounted canvas + `requestFrame`), fixed P2P mic audio loss on screen share, added 2.5s auto-refreshing screen-share picker, moved call connection status & ping-over-time graph into a bottom Wi-Fi dock popover, added a bottom user profile pop-up card, and upgraded the Discord-like marimba call ringtone.
+
+## Phase 14–18 Expansion Roadmap
+
+| Phase | Title | Status | Target | Key Deliverables |
+| --- | --- | --- | --- | --- |
+| **14** | **Next-Gen Screen Sharing & Voice Quality** | **Complete** | `v0.2.0` | Windows Graphics Capture (WGC) 60fps D3D11 pipeline, native Rust RNNoise (`nnnoiseless`) AI noise suppression, True Fullscreen + Picture-in-Picture watch mode, separate screen-share audio volume slider |
+| **15** | **Everyday Chat & Social Polish** | Planned | `v0.3.0` | Full Markdown + syntax-highlighted code blocks + spoilers, built-in Emoji & GIF picker + custom server emojis, privacy-proxied link embeds, PostgreSQL full-text message search, pinned messages, threads, `Ctrl+V` image paste & lightbox |
+| **16** | **Native Desktop Experience** | Planned | `v0.4.0` | In-app signed auto-updater, system tray + minimize-to-tray + launch on boot, `Ctrl+K` quick switcher, customizable global Mute/Deafen/PTT hotkeys |
+| **17** | **Community & Server Admin Power** | Planned | `v0.5.0` | Collapsible channel categories + drag-and-drop reordering, community icons & banners, moderation (bans, timeouts, slowmode, audit log viewer), in-app Server Admin dashboard |
+| **18** | **Self-Hosted Differentiators** | Planned | `v0.6.0` | Multi-server account switcher, optional E2EE 1:1 DMs, high-bitrate 128–256 kbps Opus stereo rooms & unrestricted self-hosted upload limits |
